@@ -4,7 +4,7 @@ namespace GoldSrc;
 
 partial class Client
 {
-	private const string FlashlightCookie = "textures/lightcookies/lightcookies_01.vtex";
+	private const string FlashlightCookie = "textures/effects/flashlight001.vtex"; // "mount://hl2/materials/effects/flashlight001.vtf.vtex"
 	private const float FlashlightFov = 45f;
 	private const float FlashlightFar = 750f;
 	private const float FlashlightOffsetUp = -20f;
