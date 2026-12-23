@@ -113,6 +113,21 @@ partial class Player
 
 	public void ItemPreFrame()
 	{
+		for ( var i = 0; i < BasePlayerItem.MaxItemTypes; i++ )
+		{
+			var weapon = PlayerItems[i];
+
+			while ( weapon is not null )
+			{
+				if ( ActiveItem != weapon )
+				{
+					weapon.ItemHolsterFrame();
+				}
+
+				weapon = weapon.Next;
+			}
+		}
+
 		if ( NextAttack > 0f )
 			return;
 

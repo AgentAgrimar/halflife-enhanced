@@ -817,4 +817,7 @@ public static class GameCvars
 
 	[ConVar( "sv_pushable_fixed_tick_fudge" )]
 	private static float SvPushableFixedTickFudge { get; set; } = 15f;
+
+	[ConVar( "sk_auto_reload_time", ConVarFlags.Replicated )]
+	public static float SkAutoReloadTime { get; set => GoldSrc.Server.SetServerCvar( "sk_auto_reload_time", ref field, value ); } = 3f;
 }

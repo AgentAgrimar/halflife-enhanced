@@ -68,16 +68,6 @@ public class Shotgun : BasePlayerWeapon
 		_doubleFire = PrecacheEvent( 1, "events/shotgun2.sc" );
 	}
 
-	public override bool AddToPlayer( Player player )
-	{
-		if ( !base.AddToPlayer( player ) )
-			return false;
-
-		SendWeaponPickup( player );
-
-		return true;
-	}
-
 	public override ItemInfo? GetItemInfo()
 	{
 		Id = WeaponId;

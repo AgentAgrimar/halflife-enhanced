@@ -72,16 +72,6 @@ public class Gauss : BasePlayerWeapon
 		_gaussSpin = PrecacheEvent( 1, "events/gaussspin.sc" );
 	}
 
-	public override bool AddToPlayer( Player player )
-	{
-		if ( !base.AddToPlayer( player ) )
-			return false;
-
-		SendWeaponPickup( player );
-
-		return true;
-	}
-
 	public override ItemInfo? GetItemInfo()
 	{
 		Id = WeaponId;
@@ -111,6 +101,8 @@ public class Gauss : BasePlayerWeapon
 
 	public override void Holster( int skipLocal = 0 )
 	{
+		base.Holster( skipLocal );
+
 		PlaybackEvent( EventFlags.Reliable | EventFlags.Global, Player, _gaussFire, 0.01f, Player.Origin, Player.Angles, 0f, 0f, 0, 0, 0, 1 );
 
 		Player.NextAttack = (float)(WeaponTimeBase + 0.5);

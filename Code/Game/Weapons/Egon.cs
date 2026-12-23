@@ -92,18 +92,10 @@ public class Egon : BasePlayerWeapon
 		return DefaultDeploy( "models/v_egon.mdl", "models/p_egon.mdl", AnimDraw, "egon" );
 	}
 
-	public override bool AddToPlayer( Player player )
-	{
-		if ( !base.AddToPlayer( player ) )
-			return false;
-
-		SendWeaponPickup( player );
-
-		return true;
-	}
-
 	public override void Holster( int skipLocal = 0 )
 	{
+		base.Holster( skipLocal );
+
 		Player.NextAttack = (float)(WeaponTimeBase + 0.5);
 		SendWeaponAnim( AnimHolster );
 

@@ -213,16 +213,6 @@ public class Crossbow : BasePlayerWeapon
 		FallInit();
 	}
 
-	public override bool AddToPlayer( Player player )
-	{
-		if ( !base.AddToPlayer( player ) )
-			return false;
-
-		SendWeaponPickup( player );
-
-		return true;
-	}
-
 	public override void Precache()
 	{
 		PrecacheModel( "models/w_crossbow.mdl" );
@@ -264,7 +254,7 @@ public class Crossbow : BasePlayerWeapon
 
 	public override void Holster( int skipLocal = 0 )
 	{
-		InReload = false;
+		base.Holster( skipLocal );
 
 		if ( _inZoom )
 			SecondaryAttack();

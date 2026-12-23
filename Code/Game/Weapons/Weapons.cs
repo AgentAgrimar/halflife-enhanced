@@ -262,6 +262,10 @@ public class BasePlayerItem : BaseAnimating
 	{
 	}
 
+	public virtual void ItemHolsterFrame()
+	{
+	}
+
 	public void PostFrame()
 	{
 		try
@@ -506,6 +510,9 @@ public class BasePlayerWeapon : BasePlayerItem
 
 	public static float WeaponTimeBase => 0f;
 
+	[Save( FieldType.Time )]
+	public float HolsterTime;
+
 	public override int PrimaryAmmoIndex => ClientSide ? -1 : PrimaryAmmoType;
 
 	public override int SecondaryAmmoIndex => -1;
@@ -557,7 +564,12 @@ public class BasePlayerWeapon : BasePlayerItem
 			SecondaryAmmoType = Player.GetAmmoIndex( Ammo2 );
 		}
 
-		return result && AddWeapon();
+		if (!result || !AddWeapon())
+			return false;
+
+		SendWeaponPickup( player );
+
+		return true;
 	}
 
 	protected void SendWeaponPickup( Player player )
@@ -781,6 +793,8 @@ public class BasePlayerWeapon : BasePlayerItem
 
 		Player.ViewModel = null;
 		Player.WeaponModel = null;
+
+		HolsterTime = Globals.Time;
 	}
 
 	public virtual bool ExtractAmmo( BasePlayerWeapon weapon )
@@ -958,6 +972,26 @@ public class BasePlayerWeapon : BasePlayerItem
 
 		if ( ShouldWeaponIdle )
 			WeaponIdle();
+	}
+
+	public override void ItemHolsterFrame()
+	{
+		if ( Player.ActiveItem == this )
+			return;
+
+		if ( ( Globals.Time - HolsterTime ) > Cvar.GetFloat( "sk_auto_reload_time" ) )
+		{
+			if ( MaxClip != NoClip )
+			{
+				int primary = Math.Min( MaxClip - Clip, Player.AmmoSlot( PrimaryAmmoIndex ) );
+				Clip += primary;
+				Player.SetAmmoSlot( PrimaryAmmoType, Player.AmmoSlot( PrimaryAmmoType ) - primary );
+
+				Player.TabulateAmmo();
+			}
+
+			HolsterTime = Globals.Time;
+		}
 	}
 
 	private static bool CanAttack( float attackTime, float currentTime, bool predicted )

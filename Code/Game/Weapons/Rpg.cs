@@ -364,16 +364,6 @@ public class Rpg : BasePlayerWeapon
 		};
 	}
 
-	public override bool AddToPlayer( Player player )
-	{
-		if ( !base.AddToPlayer( player ) )
-			return false;
-
-		SendWeaponPickup( player );
-
-		return true;
-	}
-
 	public override bool Deploy()
 	{
 		return DefaultDeploy( "models/v_rpg.mdl", "models/p_rpg.mdl", Clip == 0 ? AnimDrawUnloaded : AnimDraw1, "rpg" );
@@ -383,7 +373,7 @@ public class Rpg : BasePlayerWeapon
 
 	public override void Holster( int skipLocal = 0 )
 	{
-		InReload = false;
+		base.Holster( skipLocal );
 
 		Player.NextAttack = (float)(WeaponTimeBase + 0.5);
 

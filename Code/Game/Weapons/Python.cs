@@ -47,16 +47,6 @@ public class Python : BasePlayerWeapon
 		};
 	}
 
-	public override bool AddToPlayer( Player player )
-	{
-		if ( !base.AddToPlayer( player ) )
-			return false;
-
-		SendWeaponPickup( player );
-
-		return true;
-	}
-
 	public override void Spawn()
 	{
 		ClassName = "weapon_357";
@@ -97,7 +87,7 @@ public class Python : BasePlayerWeapon
 
 	public override void Holster( int skipLocal = 0 )
 	{
-		InReload = false;
+		base.Holster( skipLocal );
 
 		if ( _inZoom )
 			SecondaryAttack();

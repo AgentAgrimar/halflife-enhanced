@@ -64,8 +64,6 @@ public class HornetGun : BasePlayerWeapon
 		if ( HalfLifeDll.GameRules.IsMultiplayer() )
 			player.Ammo[PrimaryAmmoIndex] = MaxCarryHornet;
 
-		SendWeaponPickup( player );
-
 		return true;
 	}
 
@@ -96,6 +94,8 @@ public class HornetGun : BasePlayerWeapon
 
 	public override void Holster( int skipLocal = 0 )
 	{
+		base.Holster( skipLocal );
+
 		Player.NextAttack = (float)(WeaponTimeBase + 0.5);
 		SendWeaponAnim( AnimDown );
 

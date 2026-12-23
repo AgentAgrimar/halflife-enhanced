@@ -360,6 +360,8 @@ public class Squeak : BasePlayerWeapon
 
 	public override void Holster( int skipLocal = 0 )
 	{
+		base.Holster( skipLocal );
+
 		Player.NextAttack = (float)(WeaponTimeBase + 0.5);
 
 		if ( Player.AmmoSlot( PrimaryAmmoType ) == 0 )

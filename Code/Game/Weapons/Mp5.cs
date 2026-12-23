@@ -90,16 +90,6 @@ public class Mp5 : BasePlayerWeapon
 		};
 	}
 
-	public override bool AddToPlayer( Player player )
-	{
-		if ( !base.AddToPlayer( player ) )
-			return false;
-
-		SendWeaponPickup( player );
-
-		return true;
-	}
-
 	public override bool Deploy()
 	{
 		return DefaultDeploy( "models/v_9mmAR.mdl", "models/p_9mmAR.mdl", AnimDeploy, "mp5", 0 );
