@@ -696,7 +696,10 @@ partial class Client
 
 	private void ParseRestore( MessageReader message )
 	{
-		RestoreDecals( message.ReadString() );
+		var fileName = message.ReadString();
+
+		RestoreDecals( fileName );
+		RestoreRagdolls( fileName );
 
 		var count = message.ReadByte();
 

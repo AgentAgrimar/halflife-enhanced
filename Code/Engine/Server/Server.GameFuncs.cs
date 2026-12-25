@@ -195,4 +195,9 @@ partial class Server
 	{
 		return _saveDirectory.TryGetValue( Common.FileBase( fileName ), out var saved ) ? saved.Decals : null;
 	}
+
+	public List<RagdollEntry> SavedRagdolls( string fileName )
+	{
+		return _saveDirectory.TryGetValue( Common.FileBase( fileName ), out var saved ) ? saved.Ragdolls : null;
+	}
 }

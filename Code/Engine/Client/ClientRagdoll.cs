@@ -15,18 +15,22 @@ public sealed class ClientRagdoll : Component
 	private readonly Vector3[] _attachments = new Vector3[4];
 	private readonly TranslucentMaterials _translucentMaterials = new();
 	private readonly List<(int Bone, Transform Local)> _rootBones = [];
+	private readonly List<RagdollPinEntry> _pins = [];
 
 	private SkinnedModelRenderer _renderer;
 	private ModelPhysics _physics;
 	private Studio.File _header;
+	private string _modelName;
+	private int _body;
+	private int _skin;
 	private Effects _effects;
 	private int _lightMultiplier;
 	private (int Top, int Bottom) _colors;
 	private float _alpha = OpaqueAlpha;
 	private bool _fadingOut;
 	private Vector3 _lastOrigin;
-	private double _lastOriginChangeTime;
-	private double _nextSettleTime;
+	private float _idleTime;
+	private float _nextSettleDelay;
 
 	internal BBox Bounds => _renderer.Bounds;
 
@@ -40,41 +44,33 @@ public sealed class ClientRagdoll : Component
 
 	internal Vector3 Origin => _physics.Bodies[0].Component.WorldPosition;
 
-	internal void Init( SkinnedModelRenderer renderer, Studio.File header, Effects effects, int lightMultiplier, Transform[] previous, Transform[] current, float boneTime, Vector3 force, int forceBone, (int Top, int Bottom) colors, bool player )
+	internal void Init( SkinnedModelRenderer renderer, Studio.File header, string modelName, int body, int skin, Effects effects, int lightMultiplier, Transform[] previous, Transform[] current, float boneTime, Vector3 force, int forceBone, (int Top, int Bottom) colors, bool player )
 	{
 		Player = player;
 
 		_renderer = renderer;
 		_header = header;
+		_modelName = modelName;
+		_body = body;
+		_skin = skin;
 		_effects = effects;
 		_lightMultiplier = lightMultiplier;
 		_colors = colors;
 
 		CreateTime = Client.Current.ClientTime;
 
-		_lastOriginChangeTime = CreateTime;
+		_idleTime = 0f;
+		_nextSettleDelay = (float)TickInterval;
 
-		GameObject.Tags.Add( Tag );
-
-		_physics = AddComponent<ModelPhysics>();
-		_physics.Model = renderer.Model;
-		_physics.Renderer = renderer;
-
-		var rootBind = renderer.Model.GetBoneTransform( _physics.Bodies[0].Bone );
-
-		for ( var bone = 0; bone < header.Bones.Length; bone++ )
-		{
-			if ( FindBody( bone ) is null )
-				_rootBones.Add( (bone, rootBind.ToLocal( renderer.Model.GetBoneTransform( bone ) )) );
-		}
+		SetupPhysicsAndBones();
 
 		var totalMass = 0f;
 
 		for ( var i = 0; i < _physics.Bodies.Count; i++ )
 		{
-			var body = _physics.Bodies[i];
-			var from = previous[body.Bone];
-			var to = current[body.Bone];
+			var physicsBody = _physics.Bodies[i];
+			var from = previous[physicsBody.Bone];
+			var to = current[physicsBody.Bone];
 			var rotation = to.Rotation * from.Rotation.Inverse;
 			var axis = new Vector3( rotation.x, rotation.y, rotation.z );
 			var angle = 2f * MathF.Atan2( axis.Length, rotation.w );
@@ -82,15 +78,18 @@ public sealed class ClientRagdoll : Component
 			if ( angle > MathF.PI )
 				angle -= 2f * MathF.PI;
 
-			body.Component.WorldTransform = to;
-			body.Component.Velocity = (to.Position - from.Position) / boneTime;
-			body.Component.AngularVelocity = axis.Length > 0f ? axis.Normal * (angle / boneTime) : Vector3.Zero;
+			physicsBody.Component.WorldTransform = to;
+			physicsBody.Component.Velocity = (to.Position - from.Position) / boneTime;
+			physicsBody.Component.AngularVelocity = axis.Length > 0f ? axis.Normal * (angle / boneTime) : Vector3.Zero;
 
-			totalMass += body.Component.Mass;
+			totalMass += physicsBody.Component.Mass;
 		}
 
 		if ( force == Vector3.Zero )
+		{
+			_lastOrigin = Origin;
 			return;
+		}
 
 		var forceBody = FindBody( forceBone ) ?? _physics.Bodies[0].Component;
 		var forcePosition = forceBody.WorldPosition;
@@ -101,11 +100,138 @@ public sealed class ClientRagdoll : Component
 
 		for ( var i = 0; i < _physics.Bodies.Count; i++ )
 		{
+			var physicsBody = _physics.Bodies[i];
+
+			if ( physicsBody.Component != forceBody )
+				physicsBody.Component.ApplyImpulseAt( forcePosition, force * (physicsBody.Component.Mass / totalMass) );
+		}
+
+		_lastOrigin = Origin;
+	}
+
+	internal void InitFromSave( SkinnedModelRenderer renderer, StudioModel model, in RagdollEntry entry )
+	{
+		Player = false;
+
+		_renderer = renderer;
+		_header = model.File;
+		_modelName = entry.ModelName;
+		_body = entry.Body;
+		_skin = entry.Skin;
+		_effects = (Effects)entry.Effects;
+		_lightMultiplier = entry.LightMultiplier;
+		_colors = (entry.TopColor, entry.BottomColor);
+		_alpha = entry.Alpha;
+		_fadingOut = entry.FadingOut;
+
+		CreateTime = Client.Current.ClientTime;
+		_idleTime = MathF.Max( entry.TimeSinceOriginChange, 0f );
+		_nextSettleDelay = (float)TickInterval;
+
+		SetupPhysicsAndBones();
+
+		foreach ( var saved in entry.Bodies )
+		{
+			var body = FindBodyByBone( saved.Bone );
+
+			if ( body is null )
+				continue;
+
+			body.WorldTransform = new Transform( saved.Position, saved.Rotation );
+			body.Velocity = saved.Sleeping ? Vector3.Zero : saved.Velocity;
+			body.AngularVelocity = saved.Sleeping ? Vector3.Zero : saved.AngularVelocity;
+			body.Sleeping = saved.Sleeping;
+		}
+
+		_lastOrigin = Origin;
+
+		if ( entry.Pins is null )
+			return;
+
+		foreach ( var pin in entry.Pins )
+		{
+			if ( FindBodyByBone( pin.Bone ) is { } body )
+				Pin( body, pin.Position, pin.Anchor );
+		}
+	}
+
+	internal RagdollEntry? ToSaveEntry()
+	{
+		if ( string.IsNullOrEmpty( _modelName ) || _physics is null || _physics.Bodies.Count == 0 || _alpha <= 0f )
+			return null;
+
+		var bodies = new RagdollBodyEntry[_physics.Bodies.Count];
+
+		for ( var i = 0; i < _physics.Bodies.Count; i++ )
+		{
+			var body = _physics.Bodies[i];
+			var transform = body.Component.WorldTransform;
+
+			bodies[i] = new RagdollBodyEntry(
+				body.Bone,
+				transform.Position,
+				transform.Rotation,
+				body.Component.Velocity,
+				body.Component.AngularVelocity,
+				body.Component.Sleeping );
+		}
+
+		return new RagdollEntry(
+			_modelName,
+			_body,
+			_skin,
+			(byte)_effects,
+			_lightMultiplier,
+			_colors.Top,
+			_colors.Bottom,
+			_alpha,
+			_fadingOut,
+			_idleTime,
+			bodies,
+			[.. _pins] );
+	}
+
+	private void SetupPhysicsAndBones()
+	{
+		GameObject.Tags.Add( Tag );
+
+		_physics = AddComponent<ModelPhysics>();
+		_physics.Model = _renderer.Model;
+		_physics.Renderer = _renderer;
+
+		var rootBind = _renderer.Model.GetBoneTransform( _physics.Bodies[0].Bone );
+
+		for ( var bone = 0; bone < _header.Bones.Length; bone++ )
+		{
+			if ( FindBody( bone ) is null )
+				_rootBones.Add( (bone, rootBind.ToLocal( _renderer.Model.GetBoneTransform( bone ) )) );
+		}
+	}
+
+	private Rigidbody FindBodyByBone( int bone )
+	{
+		for ( var i = 0; i < _physics.Bodies.Count; i++ )
+		{
 			var body = _physics.Bodies[i];
 
-			if ( body.Component != forceBody )
-				body.Component.ApplyImpulseAt( forcePosition, force * (body.Component.Mass / totalMass) );
+			if ( body.Bone == bone )
+				return body.Component;
 		}
+
+		return null;
+	}
+
+	private int FindBoneForBody( Rigidbody component )
+	{
+		for ( var i = 0; i < _physics.Bodies.Count; i++ )
+		{
+			var body = _physics.Bodies[i];
+
+			if ( body.Component == component )
+				return body.Bone;
+		}
+
+		return -1;
 	}
 
 	private Rigidbody FindBody( int bone )
@@ -128,14 +254,16 @@ public sealed class ClientRagdoll : Component
 	{
 		_physics.Bodies[0].Component.ApplyImpulseAt( position, direction.Normal * ImpactStrength );
 
-		_lastOriginChangeTime = Client.Current.ClientTime;
+		_idleTime = 0f;
+		_lastOrigin = Origin;
 	}
 
 	internal void Explode( Vector3 blast )
 	{
 		_physics.Bodies[0].Component.ApplyImpulse( blast * (Player ? ImpactStrength : ExplosionStrength) );
 
-		_lastOriginChangeTime = Client.Current.ClientTime;
+		_idleTime = 0f;
+		_lastOrigin = Origin;
 	}
 
 	internal void Pin( Rigidbody body, Vector3 position, Vector3 anchor )
@@ -146,30 +274,47 @@ public sealed class ClientRagdoll : Component
 
 		joint.Friction = 0f;
 		joint.Body = new GameObject( GameObject, true, "bolt anchor" ) { WorldPosition = anchor };
+
+		var bone = FindBoneForBody( body );
+
+		if ( bone >= 0 )
+			_pins.Add( new RagdollPinEntry( bone, position, anchor ) );
 	}
 
 	internal void FadeOut() => _fadingOut = true;
 
 	private void CheckSettle()
 	{
-		var time = Client.Current.ClientTime;
+		var client = Client.Current;
 
-		if ( time < _nextSettleTime || Asleep )
+		if ( client?.WorldLoaded != true || Asleep )
 			return;
 
-		_nextSettleTime = time + TickInterval;
+		var dt = Time.Delta;
 
-		var delta = Origin - _lastOrigin;
+		if ( dt <= 0f )
+			return;
 
-		_lastOrigin = Origin;
+		_nextSettleDelay -= dt;
+
+		if ( _nextSettleDelay > 0f )
+			return;
+
+		_nextSettleDelay = (float)TickInterval;
+
+		var origin = Origin;
+		var delta = origin - _lastOrigin;
 
 		if ( MathF.Abs( delta.x ) > SleepTolerance || MathF.Abs( delta.y ) > SleepTolerance || MathF.Abs( delta.z ) > SleepTolerance )
 		{
-			_lastOriginChangeTime = time;
+			_lastOrigin = origin;
+			_idleTime = 0f;
 			return;
 		}
 
-		if ( time - _lastOriginChangeTime < Client.RagdollSleepAfterTime )
+		_idleTime += (float)TickInterval;
+
+		if ( _idleTime < Client.RagdollSleepAfterTime )
 			return;
 
 		for ( var i = 0; i < _physics.Bodies.Count; i++ )

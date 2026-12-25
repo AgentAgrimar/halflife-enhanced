@@ -93,6 +93,7 @@ public sealed class SaveRestoreData
 	public string SkyName;
 	public float[] Sky = [];
 	public List<DecalEntry> Decals;
+	public List<RagdollEntry> Ragdolls;
 
 	public EntityTable Current => Table[CurrentIndex];
 }

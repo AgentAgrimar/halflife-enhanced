@@ -2,6 +2,33 @@ using System;
 
 namespace GoldSrc;
 
+public readonly record struct RagdollBodyEntry(
+	int Bone,
+	Vector3 Position,
+	Rotation Rotation,
+	Vector3 Velocity,
+	Vector3 AngularVelocity,
+	bool Sleeping );
+
+public readonly record struct RagdollPinEntry(
+	int Bone,
+	Vector3 Position,
+	Vector3 Anchor );
+
+public readonly record struct RagdollEntry(
+	string ModelName,
+	int Body,
+	int Skin,
+	byte Effects,
+	int LightMultiplier,
+	int TopColor,
+	int BottomColor,
+	float Alpha,
+	bool FadingOut,
+	float TimeSinceOriginChange,
+	RagdollBodyEntry[] Bodies,
+	RagdollPinEntry[] Pins );
+
 partial class Client
 {
 	[ConVar( "g_ragdoll_maxcount" )]
@@ -165,6 +192,41 @@ partial class Client
 
 		bolt.Die = float.PositiveInfinity;
 		bolt.Flags |= TempEntityFlags.Persist;
+	}
+
+	public List<RagdollEntry> RagdollListCreate()
+	{
+		var list = new List<RagdollEntry>();
+
+		foreach ( var ragdoll in _ragdolls )
+		{
+			if ( !ragdoll.IsValid() || ragdoll.ToSaveEntry() is not { } entry )
+				continue;
+
+			list.Add( entry );
+		}
+
+		return list;
+	}
+
+	private void RestoreRagdolls( string fileName )
+	{
+		if ( Server.Get( Scene ).SavedRagdolls( fileName ) is not { } ragdolls )
+			return;
+
+		foreach ( var entry in ragdolls )
+		{
+			if ( string.IsNullOrEmpty( entry.ModelName ) || entry.Bodies is not { Length: > 0 } )
+				continue;
+
+			var model = (GetModelByIndex( FindModelIndex( entry.ModelName ) ) ?? ModelCache.ForName( entry.ModelName )) as StudioModel;
+
+			if ( model?.File is null || !ClientRagdoll.Supports( model.RenderModel ) )
+				continue;
+
+			if ( ClientEntity.RestoreRagdoll( model, entry ) is { } ragdoll )
+				_ragdolls.Add( ragdoll );
+		}
 	}
 
 	private void ClearRagdolls()

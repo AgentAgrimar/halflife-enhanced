@@ -156,6 +156,7 @@ partial class Server
 		}
 
 		data.Decals = Client.Current?.DecalListCreate();
+		data.Ragdolls = Client.Current?.RagdollListCreate();
 
 		_saveDirectory[Name] = data;
 

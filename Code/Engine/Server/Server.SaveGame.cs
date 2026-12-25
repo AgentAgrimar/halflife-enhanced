@@ -6,7 +6,8 @@ namespace GoldSrc;
 partial class Server
 {
 	private const int SaveFileHeader = 0x5641534a;
-	private const int SaveGameVersion = 3;
+	private const int SaveGameVersion = 4;
+	private const int SaveGameVersionNoRagdolls = 3;
 	private const int SaveGameVersionNoCampaign = 2;
 	private const int SaveGameVersionNoDecals = 1;
 	private const string SaveDirectory = "SAVE/";
@@ -265,7 +266,7 @@ partial class Server
 
 		version = reader.ReadInt32();
 
-		if ( version is not (SaveGameVersion or SaveGameVersionNoCampaign or SaveGameVersionNoDecals) )
+		if ( version is not (SaveGameVersion or SaveGameVersionNoRagdolls or SaveGameVersionNoCampaign or SaveGameVersionNoDecals) )
 			return false;
 
 		time = reader.ReadInt64();
@@ -275,7 +276,7 @@ partial class Server
 
 	private static string ReadCampaign( BinaryReader reader, int version )
 	{
-		return version == SaveGameVersion && reader.ReadString() is { Length: > 0 } campaign ? campaign : null;
+		return version >= SaveGameVersionNoRagdolls && reader.ReadString() is { Length: > 0 } campaign ? campaign : null;
 	}
 
 	public string LatestSaveGame()
@@ -378,6 +379,43 @@ partial class Server
 			writer.Write( decal.Flags );
 			WriteVector( writer, decal.Position );
 		}
+
+		writer.Write( data.Ragdolls?.Count ?? -1 );
+
+		foreach ( var ragdoll in data.Ragdolls ?? [] )
+		{
+			writer.Write( ragdoll.ModelName );
+			writer.Write( ragdoll.Body );
+			writer.Write( ragdoll.Skin );
+			writer.Write( ragdoll.Effects );
+			writer.Write( ragdoll.LightMultiplier );
+			writer.Write( ragdoll.TopColor );
+			writer.Write( ragdoll.BottomColor );
+			writer.Write( ragdoll.Alpha );
+			writer.Write( ragdoll.FadingOut );
+			writer.Write( ragdoll.TimeSinceOriginChange );
+
+			writer.Write( ragdoll.Bodies.Length );
+
+			foreach ( var body in ragdoll.Bodies )
+			{
+				writer.Write( body.Bone );
+				WriteVector( writer, body.Position );
+				WriteRotation( writer, body.Rotation );
+				WriteVector( writer, body.Velocity );
+				WriteVector( writer, body.AngularVelocity );
+				writer.Write( body.Sleeping );
+			}
+
+			writer.Write( ragdoll.Pins.Length );
+
+			foreach ( var pin in ragdoll.Pins )
+			{
+				writer.Write( pin.Bone );
+				WriteVector( writer, pin.Position );
+				WriteVector( writer, pin.Anchor );
+			}
+		}
 	}
 
 	private static SaveRestoreData ReadSaveData( BinaryReader reader, int version )
@@ -435,13 +473,62 @@ partial class Server
 
 		var decalCount = reader.ReadInt32();
 
-		if ( decalCount < 0 )
+		if ( decalCount >= 0 )
+		{
+			data.Decals = [];
+
+			for ( var i = 0; i < decalCount; i++ )
+				data.Decals.Add( new DecalEntry( reader.ReadString(), reader.ReadInt16(), reader.ReadByte(), reader.ReadByte(), ReadVector( reader ) ) );
+		}
+
+		if ( version <= SaveGameVersionNoRagdolls )
 			return data;
 
-		data.Decals = [];
+		var ragdollCount = reader.ReadInt32();
 
-		for ( var i = 0; i < decalCount; i++ )
-			data.Decals.Add( new DecalEntry( reader.ReadString(), reader.ReadInt16(), reader.ReadByte(), reader.ReadByte(), ReadVector( reader ) ) );
+		if ( ragdollCount < 0 )
+			return data;
+
+		data.Ragdolls = [];
+
+		for ( var i = 0; i < ragdollCount; i++ )
+		{
+			var modelName = reader.ReadString();
+			var body = reader.ReadInt32();
+			var skin = reader.ReadInt32();
+			var effects = reader.ReadByte();
+			var lightMultiplier = reader.ReadInt32();
+			var topColor = reader.ReadInt32();
+			var bottomColor = reader.ReadInt32();
+			var alpha = reader.ReadSingle();
+			var fadingOut = reader.ReadBoolean();
+			var timeSinceOriginChange = reader.ReadSingle();
+
+			var bodies = new RagdollBodyEntry[reader.ReadInt32()];
+
+			for ( var j = 0; j < bodies.Length; j++ )
+			{
+				bodies[j] = new RagdollBodyEntry(
+					reader.ReadInt32(),
+					ReadVector( reader ),
+					ReadRotation( reader ),
+					ReadVector( reader ),
+					ReadVector( reader ),
+					reader.ReadBoolean() );
+			}
+
+			var pins = new RagdollPinEntry[reader.ReadInt32()];
+
+			for ( var j = 0; j < pins.Length; j++ )
+			{
+				pins[j] = new RagdollPinEntry(
+					reader.ReadInt32(),
+					ReadVector( reader ),
+					ReadVector( reader ) );
+			}
+
+			data.Ragdolls.Add( new RagdollEntry( modelName, body, skin, effects, lightMultiplier, topColor, bottomColor, alpha, fadingOut, timeSinceOriginChange, bodies, pins ) );
+		}
 
 		return data;
 	}
@@ -604,5 +691,18 @@ partial class Server
 	private static Vector3 ReadVector( BinaryReader reader )
 	{
 		return new Vector3( reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle() );
+	}
+
+	private static void WriteRotation( BinaryWriter writer, Rotation rotation )
+	{
+		writer.Write( rotation.x );
+		writer.Write( rotation.y );
+		writer.Write( rotation.z );
+		writer.Write( rotation.w );
+	}
+
+	private static Rotation ReadRotation( BinaryReader reader )
+	{
+		return new Rotation( reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle() );
 	}
 }
