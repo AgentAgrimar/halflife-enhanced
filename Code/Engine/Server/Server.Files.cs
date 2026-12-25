@@ -102,7 +102,7 @@ partial class Server
 		if ( FindOverlayPath( fileName ) is not { } path )
 			return null;
 
-		if ( !_overlayTexts.TryGetValue( path, out var text ) )
+		if ( !_overlayTexts.TryGetValue( path, out var text ) || Game.IsEditor )
 			_overlayTexts[path] = text = FileSystem.Mounted.ReadAllText( path );
 
 		return text;
@@ -115,7 +115,7 @@ partial class Server
 
 	private static byte[] ReadOverlayPath( string path )
 	{
-		if ( !_overlayFiles.TryGetValue( path, out var data ) )
+		if ( !_overlayFiles.TryGetValue( path, out var data ) || Game.IsEditor )
 			_overlayFiles[path] = data = FileSystem.Mounted.FileExists( path ) ? FileSystem.Mounted.ReadAllBytes( path ).ToArray() : null;
 
 		return data?.AsSpan().ToArray();
