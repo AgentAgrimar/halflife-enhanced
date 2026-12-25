@@ -59,12 +59,6 @@ public static class GameCvars
 	[ConVar( "mp_chattime", ConVarFlags.Replicated )]
 	private static float MpChattime { get; set => GoldSrc.Server.SetServerCvar( "mp_chattime", ref field, value ); } = 10f;
 
-	[ConVar( "mp_gamemode", ConVarFlags.Replicated )]
-	private static string MpGamemode { get; set => GoldSrc.Server.SetServerCvar( "mp_gamemode", ref field, value ); } = "";
-
-	[ConVar( "sv_busters" )]
-	private static float SvBusters { get; set; } = 0f;
-
 	[ConVar( "sk_agrunt_health1" )]
 	private static float SkAgruntHealth1 { get; set; } = 0f;
 
@@ -812,12 +806,6 @@ public static class GameCvars
 	[ConVar( "sk_player_leg3" )]
 	private static float SkPlayerLeg3 { get; set; } = 1f;
 
-	[ConVar( "sv_ragdolls", ConVarFlags.Saved )]
-	public static float Ragdolls { get; set; } = 1f;
-
 	[ConVar( "sv_pushable_fixed_tick_fudge" )]
 	private static float SvPushableFixedTickFudge { get; set; } = 15f;
-
-	[ConVar( "sk_auto_reload_time", ConVarFlags.Replicated )]
-	public static float SkAutoReloadTime { get; set => GoldSrc.Server.SetServerCvar( "sk_auto_reload_time", ref field, value ); } = 3f;
 }

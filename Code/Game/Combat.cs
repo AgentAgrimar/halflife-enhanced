@@ -597,7 +597,7 @@ partial class BaseMonster
 
 	public virtual bool CanBecomeRagdoll() => true;
 
-	private bool RagdollAllowed() => GameCvars.Ragdolls != 0f && CanBecomeRagdoll() && ClientRagdoll.Supports( Server.GetRenderModel( ModelIndex ) );
+	private bool RagdollAllowed() => ModCvars.Ragdolls != 0f && CanBecomeRagdoll() && ClientRagdoll.Supports( Server.GetRenderModel( ModelIndex ) );
 
 	protected bool ShouldBecomeRagdoll( int gib ) => RagdollAllowed() && !ShouldGibMonster( gib );
 

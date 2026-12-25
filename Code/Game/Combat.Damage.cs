@@ -85,7 +85,7 @@ public static partial class Combat
 
 	public static void RagdollImpact( Vector3 start, Vector3 end )
 	{
-		if ( GameCvars.Ragdolls == 0f )
+		if ( ModCvars.Ragdolls == 0f )
 			return;
 
 		var server = Server.Current;
@@ -102,7 +102,7 @@ public static partial class Combat
 
 	public static void RagdollExplosion( Vector3 origin, int radius, int magnitude )
 	{
-		if ( GameCvars.Ragdolls == 0f )
+		if ( ModCvars.Ragdolls == 0f )
 			return;
 
 		var server = Server.Current;

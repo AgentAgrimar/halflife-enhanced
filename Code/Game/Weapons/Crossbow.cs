@@ -89,7 +89,7 @@ public class CrossbowBolt : BaseEntity
 
 			Sound.Emit( this, SoundChannel.Body, sample, 1f, Server.AttenuationNormal );
 
-			if ( GameCvars.Ragdolls != 0f )
+			if ( ModCvars.Ragdolls != 0f )
 			{
 				var wall = Util.TraceLine( Origin, Origin + (direction * 128f), IgnoreMonsters, other );
 
@@ -107,7 +107,7 @@ public class CrossbowBolt : BaseEntity
 			SetThink( SubRemove );
 			NextThink = Globals.Time;
 
-			var sticky = GameCvars.Ragdolls != 0f && !HalfLifeDll.GameRules.IsMultiplayer();
+			var sticky = ModCvars.Ragdolls != 0f && !HalfLifeDll.GameRules.IsMultiplayer();
 
 			if ( sticky )
 				BoltImpact( Origin, Util.Normalize( Velocity ) );

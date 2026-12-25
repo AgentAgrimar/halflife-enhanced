@@ -9,7 +9,7 @@ partial class Player
 
 	public override bool CanBecomeRagdoll()
 	{
-		if ( GameCvars.Ragdolls == 0f || !HalfLifeDll.GameRules.IsMultiplayer() )
+		if ( ModCvars.Ragdolls == 0f || !HalfLifeDll.GameRules.IsMultiplayer() )
 			return false;
 
 		var model = Info.ValueForKey( Server.GetInfoKeyBuffer( this ), "model" );
