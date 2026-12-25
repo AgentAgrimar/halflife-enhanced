@@ -392,7 +392,11 @@ public class WallHealth : BaseToggle
 			Off();
 		}
 
+#if ENHANCED
+		if ( _juice <= 0 || activator.Health >= activator.MaxHealth || (activator.Weapons & (1 << Player.WeaponSuit)) == 0 )
+#else
 		if ( _juice <= 0 || (activator.Weapons & (1 << Player.WeaponSuit)) == 0 )
+#endif
 		{
 			if ( _soundTime <= Server.Globals.Time )
 			{
@@ -524,7 +528,11 @@ public class Recharge : BaseToggle
 			Off();
 		}
 
+#if ENHANCED
+		if ( _juice <= 0 || activator.ArmorValue >= 100f || (activator.Weapons & (1 << Player.WeaponSuit)) == 0 )
+#else
 		if ( _juice <= 0 || (activator.Weapons & (1 << Player.WeaponSuit)) == 0 )
+#endif
 		{
 			if ( _soundTime <= Server.Globals.Time )
 			{
