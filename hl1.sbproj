@@ -66,6 +66,9 @@
       "Model",
       "Sound",
       "Utility"
-    ]
+    ],
+    "Compiler": {
+      "DefineConstants": "SANDBOX;BUGFIXES;ENHANCED"
+    }
   }
 }
