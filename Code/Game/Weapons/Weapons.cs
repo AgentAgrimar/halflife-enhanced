@@ -564,12 +564,16 @@ public class BasePlayerWeapon : BasePlayerItem
 			SecondaryAmmoType = Player.GetAmmoIndex( Ammo2 );
 		}
 
+#if BUGFIXES
 		if (!result || !AddWeapon())
 			return false;
 
 		SendWeaponPickup( player );
 
 		return true;
+#else
+		return result && AddWeapon();
+#endif
 	}
 
 	protected void SendWeaponPickup( Player player )
@@ -850,7 +854,11 @@ public class BasePlayerWeapon : BasePlayerItem
 
 		LastFireTime = Globals.Time;
 
+#if false //BUGFIXES
+		var nextAttack = ( MathF.Floor( ( WeaponTimeBase + delay - creep ) * 1000 ) / 1000 );
+#else
 		var nextAttack = WeaponTimeBase + delay - creep;
+#endif
 
 		PrevPrimaryAttack = nextAttack - WeaponTimeBase;
 
@@ -996,7 +1004,14 @@ public class BasePlayerWeapon : BasePlayerItem
 
 	private static bool CanAttack( float attackTime, float currentTime, bool predicted )
 	{
+#if BUGFIXES
+		if ( !predicted )
+			return attackTime <= currentTime;
+
+		return ( ( (int)( Math.Floor( attackTime * 1000.0 ) ) * 1000.0 ) <= 0.0 );
+#else
 		return predicted ? attackTime <= 0.0 : attackTime <= currentTime;
+#endif
 	}
 }
 

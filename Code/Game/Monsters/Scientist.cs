@@ -462,7 +462,11 @@ public class Scientist : TalkMonster
 		return base.TakeDamage( inflictor, attacker, damage, damageType );
 	}
 
+#if ENHANCED
+	public override int SoundMask() => WorldSound.World | WorldSound.Combat | WorldSound.Carcass | WorldSound.Meat | WorldSound.Garbage | WorldSound.Danger | WorldSound.Player;
+#else
 	public override int SoundMask() => WorldSound.World | WorldSound.Combat | WorldSound.Danger | WorldSound.Player;
+#endif
 
 	public override void PainSound()
 	{

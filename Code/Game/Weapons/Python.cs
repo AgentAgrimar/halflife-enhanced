@@ -128,6 +128,13 @@ public class Python : BasePlayerWeapon
 
 		if ( Clip <= 0 )
 		{
+#if BUGFIXES
+			if ( FireOnEmpty )
+			{
+				PlayEmptySound();
+				NextPrimaryAttack = GetNextAttackDelay( 0.2f );
+			}
+#else
 			if ( !FireOnEmpty )
 			{
 				Reload();
@@ -137,6 +144,7 @@ public class Python : BasePlayerWeapon
 				PlayEmptySound();
 				NextPrimaryAttack = 0.15f;
 			}
+#endif
 
 			return;
 		}

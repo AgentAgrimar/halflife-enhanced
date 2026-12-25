@@ -288,7 +288,11 @@ public class Crossbow : BasePlayerWeapon
 		Player.WeaponVolume = QuietGunVolume;
 		Clip--;
 
+#if BUGFIXES
+		PlaybackEvent( EventFlags.NotHost, Player, _crossbow2, 0f, Vector3.Zero, Vector3.Zero, 0f, 0f, Clip, 0, 0, 0 );
+#else
 		PlaybackEvent( EventFlags.NotHost, Player, _crossbow2, 0f, Vector3.Zero, Vector3.Zero, 0f, 0f, Clip, Player.AmmoSlot( PrimaryAmmoType ), 0, 0 );
+#endif
 
 		Player.SetAnimation( PlayerAnim.Attack1 );
 
@@ -324,7 +328,11 @@ public class Crossbow : BasePlayerWeapon
 
 		Clip--;
 
+#if BUGFIXES
+		PlaybackEvent( EventFlags.NotHost, Player, _crossbow, 0f, Vector3.Zero, Vector3.Zero, 0f, 0f, Clip, 0, 0, 0 );
+#else
 		PlaybackEvent( EventFlags.NotHost, Player, _crossbow, 0f, Vector3.Zero, Vector3.Zero, 0f, 0f, Clip, Player.AmmoSlot( PrimaryAmmoType ), 0, 0 );
+#endif
 
 		Player.SetAnimation( PlayerAnim.Attack1 );
 

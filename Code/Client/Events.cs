@@ -443,7 +443,11 @@ partial class HalfLifeClientDll
 
 		if ( args.IParam1 != 0 )
 			Engine.WeaponAnimation( CrossbowFire1, 1 );
+#if BUGFIXES
+		else
+#else
 		else if ( args.IParam2 != 0 )
+#endif
 			Engine.WeaponAnimation( CrossbowFire3, 1 );
 
 		PunchAxis( 0, -2f );
@@ -473,7 +477,11 @@ partial class HalfLifeClientDll
 		{
 			if ( args.IParam1 != 0 )
 				Engine.WeaponAnimation( CrossbowFire1, 1 );
+#if BUGFIXES
+			else
+#else
 			else if ( args.IParam2 != 0 )
+#endif
 				Engine.WeaponAnimation( CrossbowFire3, 1 );
 		}
 

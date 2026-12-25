@@ -115,7 +115,11 @@ public class Mp5 : BasePlayerWeapon
 
 		var source = Player.GetGunPosition();
 		var aiming = Player.GetAutoaimVector( Player.Autoaim5Degrees );
+#if BUGFIXES
 		var spread = IsMultiplayer ? Cone6Degrees : Cone3Degrees;
+#else
+		var spread = !IsMultiplayer ? Cone6Degrees : Cone3Degrees;
+#endif
 
 		var direction = Player.FireBulletsPlayer( 1, source, aiming, spread, 8192f, Bullet.PlayerMp5, 2, 0, Player, Player.RandomSeed );
 

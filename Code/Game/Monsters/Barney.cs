@@ -77,10 +77,7 @@ public class Barney : TalkMonster
 		base.RunTask( task );
 	}
 
-	public override int SoundMask()
-	{
-		return WorldSound.World | WorldSound.Combat | WorldSound.Carcass | WorldSound.Meat | WorldSound.Garbage | WorldSound.Danger | WorldSound.Player;
-	}
+	public override int SoundMask() => WorldSound.World | WorldSound.Combat | WorldSound.Carcass | WorldSound.Meat | WorldSound.Garbage | WorldSound.Danger | WorldSound.Player;
 
 	public override int Classify() => ClassPlayerAlly;
 

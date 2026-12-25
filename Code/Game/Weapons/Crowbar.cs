@@ -218,6 +218,10 @@ public class Crowbar : BasePlayerWeapon
 
 			Combat.ApplyMultiDamage( Player, Player );
 
+#if BUGFIXES
+			NextPrimaryAttack = GetNextAttackDelay( 0.25f );
+#endif
+
 			var volume = 1f;
 			var hitWorld = true;
 
@@ -268,10 +272,16 @@ public class Crowbar : BasePlayerWeapon
 			Player.WeaponVolume = (int)(volume * WallHitVolume);
 		}
 
+#if !BUGFIXES
 		NextPrimaryAttack = GetNextAttackDelay( 0.25f );
+#endif
 
 		SetThink( Smack );
+#if BUGFIXES
 		NextThink = (float)(Globals.Time + 0.2);
+#else
+		NextThink = (float)(WeaponTimeBase + 0.2);
+#endif
 
 		return !ClientSide;
 	}
